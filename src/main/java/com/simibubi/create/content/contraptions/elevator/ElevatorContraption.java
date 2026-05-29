@@ -37,7 +37,7 @@ public class ElevatorContraption extends PulleyContraption {
 	protected int contactYOffset;
 	public boolean arrived;
 
-	private int namesListVersion = -1;
+	int namesListVersion = -1;
 	public List<IntAttached<Couple<String>>> namesList = ImmutableList.of();
 	public int clientYTarget;
 

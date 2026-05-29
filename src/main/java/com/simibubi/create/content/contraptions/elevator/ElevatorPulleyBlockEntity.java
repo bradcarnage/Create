@@ -204,6 +204,8 @@ public class ElevatorPulleyBlockEntity extends PulleyBlockEntity {
 
 		super.disassemble();
 		offset = -1;
+		initialOffsetReceived = false;
+		prevSpeed = 0;
 		sendData();
 	}
 
@@ -302,8 +304,13 @@ public class ElevatorPulleyBlockEntity extends PulleyBlockEntity {
 				column.markDirty();
 
 				contraption.broadcastFloorData(level, column.contactAt(target));
-				clientOffsetTarget = column.getTargetedYLevel();
+				clientOffsetTarget = (int) offset;
 				arrived = true;
+
+				// Eagerly populate namesList so clients requesting the
+				// floor list immediately after attach() receive valid data
+				contraption.namesList = column.compileNamesList();
+				contraption.namesListVersion = column.namesListVersion;
 			}
 		}
 
