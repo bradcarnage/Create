@@ -296,7 +296,9 @@ public class Carriage {
 
 			} else {
 				if (discard) {
-					discard = dimensionalCarriageEntity.discardTicks > 3;
+					// Increase portal transition tolerance to prevent desync
+					// Allow more time for carriages to properly sync across dimensions
+					discard = dimensionalCarriageEntity.discardTicks > 20;
 					dimensionalCarriageEntity.discardTicks++;
 				} else
 					dimensionalCarriageEntity.discardTicks = 0;

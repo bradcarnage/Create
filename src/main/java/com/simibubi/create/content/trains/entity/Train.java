@@ -923,6 +923,11 @@ public class Train {
 				currentStation.reserveFor(this);
 			updateSignalBlocks = true;
 			migrationCooldown = 0;
+
+			// Force sync all carriage entities after successful portal transition
+			// This ensures clients properly see all carriages in the new dimension
+			carriages.forEach(carriage -> carriage.forEachPresentEntity(entity -> entity.syncCarriage()));
+
 			return;
 		}
 	}
