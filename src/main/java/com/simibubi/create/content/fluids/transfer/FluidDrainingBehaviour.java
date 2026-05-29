@@ -43,6 +43,7 @@ public class FluidDrainingBehaviour extends FluidManipulationBehaviour {
 	Set<BlockPos> validationSet;
 	PriorityQueue<BlockPosEntry> queue;
 	boolean isValid;
+	int sourceCount;
 
 	// Validation
 	List<BlockPosEntry> validationFrontier;
@@ -186,6 +187,7 @@ public class FluidDrainingBehaviour extends FluidManipulationBehaviour {
 		validationVisited.clear();
 		visited.clear();
 		infinite = false;
+		sourceCount = 0;
 		setValidationTimer();
 		frontier.add(new BlockPosEntry(root, 0));
 		blockEntity.sendData();
@@ -278,7 +280,9 @@ public class FluidDrainingBehaviour extends FluidManipulationBehaviour {
 			fluid = search(fluid, frontier, visited, (e, d) -> {
 				queue.enqueue(new BlockPosEntry(e, d));
 				validationSet.add(e);
-			}, false);
+				if (getWorld().getFluidState(e).isSource())
+					sourceCount++;
+			}, false, () -> sourceCount);
 		} catch (ChunkNotLoadedException e) {
 			blockEntity.sendData();
 			frontier.clear();
@@ -286,7 +290,7 @@ public class FluidDrainingBehaviour extends FluidManipulationBehaviour {
 		}
 
 		int maxBlocks = maxBlocks();
-		if (visited.size() >= maxBlocks && canDrainInfinitely(fluid) && !queue.isEmpty()) {
+		if (sourceCount >= maxBlocks && canDrainInfinitely(fluid) && !queue.isEmpty()) {
 			infinite = true;
 			BlockPos firstValid = queue.first()
 				.pos();
@@ -316,7 +320,10 @@ public class FluidDrainingBehaviour extends FluidManipulationBehaviour {
 		}
 
 		int maxBlocks = maxBlocks();
-		if (validationVisited.size() >= maxBlocks && canDrainInfinitely(fluid)) {
+		long validationSourceCount = newValidationSet.stream()
+			.filter(pos -> getWorld().getFluidState(pos).isSource())
+			.count();
+		if (validationSourceCount >= maxBlocks && canDrainInfinitely(fluid)) {
 			if (!infinite)
 				reset();
 			validationFrontier.clear();
@@ -342,6 +349,7 @@ public class FluidDrainingBehaviour extends FluidManipulationBehaviour {
 
 		fluid = null;
 		rootPos = null;
+		sourceCount = 0;
 		queue.clear();
 		validationSet.clear();
 		newValidationSet.clear();

@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 
 import com.google.common.base.Predicates;
@@ -148,6 +149,12 @@ public abstract class FluidManipulationBehaviour extends BlockEntityBehaviour {
 
 	protected Fluid search(Fluid fluid, List<BlockPosEntry> frontier, Set<BlockPos> visited,
 						   BiConsumer<BlockPos, Integer> add, boolean searchDownward) throws ChunkNotLoadedException {
+		return search(fluid, frontier, visited, add, searchDownward, () -> visited.size());
+	}
+
+	protected Fluid search(Fluid fluid, List<BlockPosEntry> frontier, Set<BlockPos> visited,
+						   BiConsumer<BlockPos, Integer> add, boolean searchDownward,
+						   IntSupplier blockCountSupplier) throws ChunkNotLoadedException {
 		Level world = getWorld();
 		int maxBlocks = maxBlocks();
 		int maxRange = maxRange();
@@ -155,7 +162,7 @@ public abstract class FluidManipulationBehaviour extends BlockEntityBehaviour {
 		int i;
 
 		for (i = 0; i < searchedPerTick && !frontier.isEmpty()
-			&& (visited.size() <= maxBlocks || !canDrainInfinitely(fluid)); i++) {
+			&& (blockCountSupplier.getAsInt() <= maxBlocks || !canDrainInfinitely(fluid)); i++) {
 			BlockPosEntry entry = frontier.remove(0);
 			BlockPos currentPos = entry.pos;
 			if (visited.contains(currentPos))
