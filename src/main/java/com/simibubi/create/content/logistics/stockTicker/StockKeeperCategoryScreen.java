@@ -497,6 +497,32 @@ public class StockKeeperCategoryScreen extends AbstractSimiContainerScreen<Stock
 
 	@Override
 	public void removed() {
+		// Finalize any in-progress edit before saving to prevent filter duplication.
+		// When a player closes the GUI while holding a filter on their cursor,
+		// vanilla returns the carried item to the player's inventory. Without
+		// reconciling the schedule here, the filter would persist in the saved
+		// category list AND be returned to the player — duplicating it.
+		if (editingItem != null) {
+			ItemStack stackInSlot = menu.proxyInventory.getStackInSlot(0)
+				.copy();
+			boolean empty = stackInSlot.isEmpty();
+
+			if (empty && editingIndex != -1)
+				schedule.remove(editingIndex);
+
+			if (!empty) {
+				String value = editorEditBox != null ? editorEditBox.getValue() : "";
+				stackInSlot.set(DataComponents.CUSTOM_NAME, value.isBlank() ? null : Component.literal(value));
+				if (editingIndex == -1)
+					schedule.add(stackInSlot);
+				else
+					schedule.set(editingIndex, stackInSlot);
+			}
+
+			CatnipServices.NETWORK.sendToServer(new GhostItemSubmitPacket(ItemStack.EMPTY, 0));
+			editingItem = null;
+		}
+
 		super.removed();
 		CatnipServices.NETWORK.sendToServer(new StockKeeperCategoryEditPacket(menu.contentHolder.getBlockPos(), schedule));
 	}
